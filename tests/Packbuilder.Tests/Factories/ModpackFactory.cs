@@ -7,10 +7,10 @@ namespace Packbuilder.Tests.Factories;
 
 public class ModpackFactory
 {
-    public Modpack CreateModpack(User user, Game game)
+    public Modpack CreateFakeModpack(User user, Game game)
     {
         Faker faker = new();
-        string name = NameFactory.Create();
+        string name = NameFactory.CreateFakeName();
 
         Modpack modpack = new Faker<Modpack>()
                 .RuleFor(m => m.Name, (f, m) => name)

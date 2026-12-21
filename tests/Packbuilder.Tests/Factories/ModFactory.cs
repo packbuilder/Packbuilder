@@ -10,7 +10,7 @@ public class ModFactory
     public Mod CreateFakeMod()
     {
         Faker faker = new();
-        string name = NameFactory.Create();
+        string name = NameFactory.CreateFakeName();
 
         ModPlatform platform = ModPlatform.CurseForge;
 

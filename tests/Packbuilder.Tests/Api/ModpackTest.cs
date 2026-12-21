@@ -34,8 +34,8 @@ public class ModpackTest : ApplicationTests
         var modpackFactory = Services.GetRequiredService<ModpackFactory>();
         var userFactory = Services.GetRequiredService<UserFactory>();
 
-        (User user, string password) = userFactory.CreateUser(true);
-        Modpack modpack = modpackFactory.CreateModpack(user, Game.Minecraft);
+        (User user, string password) = userFactory.CreateFakeUser(true);
+        Modpack modpack = modpackFactory.CreateFakeModpack(user, Game.Minecraft);
 
         modpack.Slug = Modpack.GenerateSlug(modpack.Name);
 
@@ -56,8 +56,8 @@ public class ModpackTest : ApplicationTests
         var modpackFactory = Services.GetRequiredService<ModpackFactory>();
         var userFactory = Services.GetRequiredService<UserFactory>();
 
-        (User user, string password) = userFactory.CreateUser(true);
-        Modpack modpack = modpackFactory.CreateModpack(user, Game.Minecraft);
+        (User user, string password) = userFactory.CreateFakeUser(true);
+        Modpack modpack = modpackFactory.CreateFakeModpack(user, Game.Minecraft);
 
         modpack.Slug = Modpack.GenerateSlug(modpack.Name);
 
@@ -77,7 +77,7 @@ public class ModpackTest : ApplicationTests
         var context = Services.GetRequiredService<PackbuilderContext>();
         var userFactory = Services.GetRequiredService<UserFactory>();
 
-        (User user, string password) = userFactory.CreateUser(true);
+        (User user, string password) = userFactory.CreateFakeUser(true);
 
         context.Users.Add(user);
         await context.SaveChangesAsync();
@@ -104,8 +104,8 @@ public class ModpackTest : ApplicationTests
         var userFactory = Services.GetRequiredService<UserFactory>();
         Faker faker = new();
 
-        (User user, string password) = userFactory.CreateUser(true);
-        Modpack modpack = modpackFactory.CreateModpack(user, Game.Minecraft);
+        (User user, string password) = userFactory.CreateFakeUser(true);
+        Modpack modpack = modpackFactory.CreateFakeModpack(user, Game.Minecraft);
 
         modpack.Slug = Modpack.GenerateSlug(modpack.Name);
 
@@ -139,8 +139,8 @@ public class ModpackTest : ApplicationTests
         var modpackFactory = Services.GetRequiredService<ModpackFactory>();
         var userFactory = Services.GetRequiredService<UserFactory>();
 
-        (User user, string password) = userFactory.CreateUser(true);
-        Modpack modpack = modpackFactory.CreateModpack(user, Game.Minecraft);
+        (User user, string password) = userFactory.CreateFakeUser(true);
+        Modpack modpack = modpackFactory.CreateFakeModpack(user, Game.Minecraft);
 
         modpack.Slug = Modpack.GenerateSlug(modpack.Name);
 
@@ -165,7 +165,7 @@ public class ModpackTest : ApplicationTests
         var context = Services.GetRequiredService<PackbuilderContext>();
         var userFactory = Services.GetRequiredService<UserFactory>();
 
-        (User user, string password) = userFactory.CreateUser(true);
+        (User user, string password) = userFactory.CreateFakeUser(true);
 
         context.Users.Add(user);
         await context.SaveChangesAsync();
@@ -203,8 +203,8 @@ public class ModpackTest : ApplicationTests
         var modpackFactory = Services.GetRequiredService<ModpackFactory>();
         var userFactory = Services.GetRequiredService<UserFactory>();
 
-        (User user, string password) = userFactory.CreateUser(true);
-        Modpack modpack = modpackFactory.CreateModpack(user, Game.Minecraft);
+        (User user, string password) = userFactory.CreateFakeUser(true);
+        Modpack modpack = modpackFactory.CreateFakeModpack(user, Game.Minecraft);
         Mod mod = new()
         {
             ReferenceId = "807653",

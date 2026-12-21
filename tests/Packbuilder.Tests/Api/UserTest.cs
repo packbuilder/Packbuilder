@@ -27,7 +27,7 @@ public class UserTest : ApplicationTests
         var userFactory = Services.GetRequiredService<UserFactory>();
         var context = Services.GetRequiredService<PackbuilderContext>();
 
-        (User user, string password) = userFactory.CreateUser(true);
+        (User user, string password) = userFactory.CreateFakeUser(true);
         context.Users.Add(user);
         await context.SaveChangesAsync();
         HttpClient client = await CreateSessionClient(user, password);
@@ -61,7 +61,7 @@ public class UserTest : ApplicationTests
         var context = Services.GetRequiredService<PackbuilderContext>();
 
         Faker faker = new();
-        (User user, string password) = userFactory.CreateUser(true);
+        (User user, string password) = userFactory.CreateFakeUser(true);
         context.Users.Add(user);
         await context.SaveChangesAsync();
 
@@ -90,7 +90,7 @@ public class UserTest : ApplicationTests
         var userFactory = Services.GetRequiredService<UserFactory>();
         var context = Services.GetRequiredService<PackbuilderContext>();
 
-        (User user, string password) = userFactory.CreateUser(true);
+        (User user, string password) = userFactory.CreateFakeUser(true);
         context.Users.Add(user);
         await context.SaveChangesAsync();
 

@@ -7,10 +7,10 @@ namespace Packbuilder.Tests.Factories;
 
 public class UserFactory(IPasswordHasher<User> passwordHasher)
 {
-    public (User, string) CreateUser(bool isVerified)
+    public (User, string) CreateFakeUser(bool isVerified)
     {
         Faker faker = new();
-        string name = NameFactory.Create();
+        string name = NameFactory.CreateFakeName();
         string password = faker.Internet.Password();
 
 

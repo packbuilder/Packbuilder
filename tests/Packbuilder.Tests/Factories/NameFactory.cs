@@ -5,7 +5,7 @@ namespace Packbuilder.Tests.Factories;
 
 public partial class NameFactory
 {
-    public static string Create()
+    public static string CreateFakeName()
     {
         Faker faker = new();
         var first = faker.Name.FirstName();
