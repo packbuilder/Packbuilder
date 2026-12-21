@@ -15,6 +15,7 @@ spec:
       labels:
         app: packbuilder
     spec:
+      nodeSelector: { kubernetes.io/hostname: nigel }
       imagePullSecrets:
         - name: ghcr-secret
       containers:
@@ -44,6 +45,7 @@ spec:
       labels:
         app: valkey
     spec:
+      nodeSelector: { kubernetes.io/hostname: nigel }
       containers:
         - name: valkey
           image: valkey/valkey:7
@@ -67,6 +69,7 @@ spec:
       labels:
         app: postgres
     spec:
+      nodeSelector: { kubernetes.io/hostname: nigel }
       containers:
         - name: postgres
           env:
@@ -185,6 +188,7 @@ spec:
       labels:
         app: frontend
     spec:
+      nodeSelector: { kubernetes.io/hostname: nigel }
       imagePullSecrets:
         - name: ghcr-secret
       containers:
