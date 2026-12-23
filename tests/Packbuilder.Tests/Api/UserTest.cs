@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using System.Net;
 using Bogus;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Packbuilder.Dto.Update;
 using Microsoft.EntityFrameworkCore;
 using Packbuilder.Models.enums;
@@ -32,8 +33,11 @@ public class UserTest : ApplicationTests
         await context.SaveChangesAsync();
         HttpClient client = await CreateSessionClient(user, password);
         HttpResponseMessage res = await client.GetAsync($"/users/{user.Id}");
+        string body = await res.Content.ReadAsStringAsync();
 
         Assert.IsTrue(res.IsSuccessStatusCode);
+        Assert.IsFalse(body.Contains(user.Email, StringComparison.OrdinalIgnoreCase));
+        Assert.IsFalse(body.Contains("\"email", StringComparison.OrdinalIgnoreCase));
     }
 
     [TestMethod]
@@ -74,15 +78,38 @@ public class UserTest : ApplicationTests
 
         HttpClient client = await CreateSessionClient(user, password);
         HttpResponseMessage res = await client.PutAsJsonAsync($"/users/{user.Id}", updateUserDto);
+        string body = await res.Content.ReadAsStringAsync();
 
         var scope = Services.CreateScope();
         var secondContext = scope.ServiceProvider.GetRequiredService<PackbuilderContext>();
         User? updatedUser = await secondContext.Users.SingleOrDefaultAsync(u => user.Id == u.Id);
 
-        Assert.IsTrue(res.IsSuccessStatusCode);
+        Assert.AreEqual(HttpStatusCode.OK, res.StatusCode);
+        Assert.AreEqual(string.Empty, body);
         Assert.IsNotNull(updatedUser);
         Assert.AreNotEqual(user.Name, updatedUser.Name);
         Assert.AreNotEqual(user.ImageValue, updatedUser.ImageValue);
+    }
+
+    [TestMethod]
+    public async Task GetSessionUserTest()
+    {
+        var userFactory = Services.GetRequiredService<UserFactory>();
+        var context = Services.GetRequiredService<PackbuilderContext>();
+
+        (User user, string password) = userFactory.CreateFakeUser(true);
+        context.Users.Add(user);
+        await context.SaveChangesAsync();
+
+        HttpClient client = await CreateSessionClient(user, password);
+        HttpResponseMessage res = await client.GetAsync("/sessions");
+
+        Assert.AreEqual(HttpStatusCode.OK, res.StatusCode);
+
+        JsonElement body = await res.Content.ReadFromJsonAsync<JsonElement>();
+
+        Assert.AreEqual(user.Email, body.GetProperty("email").GetString());
+        Assert.IsTrue(body.GetProperty("emailVerified").GetBoolean());
     }
 
     [TestMethod]

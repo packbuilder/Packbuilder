@@ -68,11 +68,8 @@ public class SendPasswordResetEmailJob(IConnectionMultiplexer redis, IServiceSco
         catch (Exception exception)
         {
             Console.WriteLine(exception.Message);
+            await db.StringDeleteAsync(lockKey, when: When.Always);
             throw;
-        }
-        finally
-        {
-            Console.WriteLine("Email successfully sent.");
         }
     }
 }

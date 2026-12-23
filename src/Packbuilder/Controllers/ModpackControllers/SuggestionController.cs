@@ -25,7 +25,7 @@ namespace Packbuilder.Controllers.ModpackControllers
         [EndpointName("GetSuggestion")]
         public async Task<ActionResult<SuggestionDto>> GetSuggestion([FromRoute] int modpackId, [FromRoute] int id)
         {
-            Suggestion? suggestion = await context.Suggestions.Include(s => s.User).Include(s => s.Modpack).Include(s => s.Modifications).ThenInclude(m => m.Mod).SingleOrDefaultAsync(s => s.ModpackId == modpackId && s.Id == id);
+            Suggestion? suggestion = await context.Suggestions.Include(s => s.User).Include(s => s.Modpack).ThenInclude(m => m.User).Include(s => s.Modifications).ThenInclude(m => m.Mod).SingleOrDefaultAsync(s => s.ModpackId == modpackId && s.Id == id);
 
             if (suggestion is null)
             {

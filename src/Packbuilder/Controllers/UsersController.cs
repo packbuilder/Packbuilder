@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Packbuilder.Dto;
 using Packbuilder.Dto.Create;
 using Packbuilder.Dto.Update;
 using Packbuilder.Interfaces;
@@ -19,9 +20,16 @@ namespace Packbuilder.Controllers
         [RateLimit]
         [HttpGet("{id:int}")]
         [EndpointName("GetUserById")]
-        public async Task<ActionResult<User>> GetUserById([FromRoute] int id)
+        public async Task<ActionResult<PublicUserDto>> GetUserById([FromRoute] int id)
         {
-            return Ok(await context.Users.SingleOrDefaultAsync(u => u.Id == id));
+            User? user = await context.Users.SingleOrDefaultAsync(u => u.Id == id);
+
+            if (user is null)
+            {
+                return NotFound();
+            }
+
+            return Ok(new PublicUserDto(user));
         }
         
         [RateLimit(RateLimitBuckets.Auth)]
@@ -66,7 +74,7 @@ namespace Packbuilder.Controllers
 
             await userService.UpdateAccountAsync(body, userId);
 
-            return Ok(user);
+            return Ok();
         }
 
         [RateLimit]

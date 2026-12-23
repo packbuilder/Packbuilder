@@ -9,7 +9,7 @@ namespace Packbuilder.Dto.ModpackDtos
     public class SuggestionDto : SuggestionPartialDto
     {
         [JsonPropertyName("modpack")] public virtual ModpackDto ModpackDto { get; set; } = null!;
-        [JsonPropertyName("user")] public virtual User User { get; set; } = null!;
+        [JsonPropertyName("user")] public virtual PublicUserDto User { get; set; } = null!;
         [JsonPropertyName("modifications")] public ICollection<ModificationDto> ModificationDtos { get; set; } = [];
 
         [SetsRequiredMembers]
@@ -21,7 +21,7 @@ namespace Packbuilder.Dto.ModpackDtos
             State = suggestion.State;
             GameVersion = suggestion.GameVersion;
             ModLoader = suggestion.ModLoader;
-            User = suggestion.User;
+            User = new PublicUserDto(suggestion.User);
             VersionId = suggestion.VersionId;
             VersionIteration = suggestion.VersionIteration;
             Memo = suggestion.Memo;

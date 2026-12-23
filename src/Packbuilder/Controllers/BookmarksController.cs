@@ -15,7 +15,7 @@ namespace Packbuilder.Controllers
         [RateLimit]
         [HttpGet("{modpackId}")]
         [EndpointName("GetBookmark")]
-        public async Task<ActionResult<Bookmark?>> GetBookmark([FromRoute] int modpackId)
+        public async Task<ActionResult<BookmarkDto>> GetBookmark([FromRoute] int modpackId)
         {
             User? curUser = await sessionService.GetCurrentUser();
 
@@ -26,7 +26,12 @@ namespace Packbuilder.Controllers
 
             Bookmark? bookmark = await bookmarkService.GetBookmarkAsync(curUser.Id, modpackId);
 
-            return Ok(bookmark);
+            if (bookmark is null)
+            {
+                return NoContent();
+            }
+
+            return Ok(new BookmarkDto(bookmark));
         }
 
         [RateLimit]

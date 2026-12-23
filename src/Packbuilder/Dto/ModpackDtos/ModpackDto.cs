@@ -8,7 +8,7 @@ namespace Packbuilder.Dto.ModpackDtos
     public class ModpackDto : ModpackPartialDto
     {
         [JsonPropertyName("versions")] public ICollection<VersionDto> Versions { get; set; }  
-        [JsonPropertyName("user")] public User? User { get; set; }
+        [JsonPropertyName("user")] public PublicUserDto? User { get; set; }
 
         [SetsRequiredMembers]
         public ModpackDto(Modpack modpack)
@@ -17,7 +17,7 @@ namespace Packbuilder.Dto.ModpackDtos
             Slug = modpack.Slug;
             Name = modpack.Name;
             UserId = modpack.UserId;
-            User = modpack.User;
+            User = modpack.User is null ? null : new PublicUserDto(modpack.User);
             ImageType = modpack.ImageType;
             ImageValue = modpack.ImageValue;
             Game = modpack.Game;

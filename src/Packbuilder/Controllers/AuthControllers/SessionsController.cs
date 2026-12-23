@@ -17,7 +17,7 @@ namespace Packbuilder.Controllers.AuthControllers
         [RateLimit]
         [Authorize]
         [HttpGet]
-        public async Task<ActionResult<CreateUserDto>> GetUserData()
+        public async Task<ActionResult<UserDto>> GetUserData()
         {
             User? curUser = await sessionService.GetCurrentUser();
 

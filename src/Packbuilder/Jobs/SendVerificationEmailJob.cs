@@ -26,6 +26,7 @@ public class SendVerificationEmailJob(IConnectionMultiplexer redis, IServiceScop
             }
         });
     }
+    
     public async Task StopAsync(CancellationToken cancellationToken)
     {
         if (_channel is not null)
@@ -73,11 +74,8 @@ public class SendVerificationEmailJob(IConnectionMultiplexer redis, IServiceScop
         catch (Exception exception)
         {
             Console.WriteLine(exception.Message);
+            await db.StringDeleteAsync(lockKey, when: When.Always);
             throw;
-        }
-        finally
-        {
-            Console.WriteLine("Email successfully sent.");
         }
     }
 }
