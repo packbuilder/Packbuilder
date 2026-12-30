@@ -56,10 +56,11 @@ public class VerificationJob(IConnectionMultiplexer redis, IServiceScopeFactory 
         {
             using AsyncServiceScope scope = scopeFactory.CreateAsyncScope();
             ISuggestionService suggestionService = scope.ServiceProvider.GetRequiredService<ISuggestionService>();
+            IVerificationService verificationService = scope.ServiceProvider.GetRequiredService<IVerificationService>();
 
             SuggestionDto suggestionDto = await suggestionService.GetSuggestionById(suggestionId) ?? throw new Exception($"Suggestion with id {suggestionId} does not exist");
             
-            await suggestionService.VerifyMinecraftSuggestionAsync(suggestionId);
+            await verificationService.VerifyMinecraftSuggestionAsync(suggestionId);
             await eventDispatcher.PublishAsync<SuggestionUpdatedEvent>(new(suggestionDto.ModpackId, suggestionId));
         }
         catch (Exception exception)

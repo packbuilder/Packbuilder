@@ -130,8 +130,9 @@ namespace Packbuilder.Controllers.ModpackControllers
             }
 
             Suggestion? suggestion = await context.Suggestions.SingleOrDefaultAsync(s => s.Id == suggestionId);
+            Modification? modification = await context.Modifications.SingleOrDefaultAsync(m => m.Id == modificationId);
 
-            if(suggestion is null || suggestion.UserId != currentUser.Id || suggestion.State == SuggestionState.MergePending || suggestion.State == SuggestionState.VerificationPending)
+            if(suggestion is null || modification is null || suggestion.UserId != currentUser.Id || suggestion.State == SuggestionState.MergePending || suggestion.State == SuggestionState.VerificationPending || modification.SuggestionId != suggestionId)
             {
                 return BadRequest("Unable to delete this modification.");
             }

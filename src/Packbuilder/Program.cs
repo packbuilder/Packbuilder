@@ -51,6 +51,7 @@ builder.Services.AddTransient<ICurseForgeModService, CurseForgeModService>();
 builder.Services.AddTransient<ICurseForgeModpackService, CurseForgeModpackService>();
 builder.Services.AddTransient<IVersionModService, VersionModService>();
 builder.Services.AddTransient<ISuggestionService, SuggestionService>();
+builder.Services.AddTransient<IVerificationService, VerificationService>();
 builder.Services.AddTransient<IModService, ModService>();
 builder.Services.AddTransient<IModpackService, ModpackService>();
 builder.Services.AddTransient<IEventDispatcher, EventDispatcher>();
