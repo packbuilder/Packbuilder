@@ -43,12 +43,11 @@ public class UserTest : ApplicationTests
     [TestMethod]
     public async Task CreateUserTest() {
         Faker faker = new();
-        PackbuilderWebApplicationFactory application = new(TestConnectionString);
-        HttpClient client = application.CreateClient();
+        HttpClient client = Application.CreateClient();
         
         HttpResponseMessage res = await client.PostAsJsonAsync("/users", new CreateUserDto
         {
-            Name = faker.Name.FirstName(),
+            Name = NameFactory.CreateFakeName(),
             Email = faker.Internet.Email(),
             Password = faker.Internet.Password(),
             ImageType = ImageType.Stock,
@@ -64,14 +63,13 @@ public class UserTest : ApplicationTests
         var userFactory = Services.GetRequiredService<UserFactory>();
         var context = Services.GetRequiredService<PackbuilderContext>();
 
-        Faker faker = new();
         (User user, string password) = userFactory.CreateFakeUser(true);
         context.Users.Add(user);
         await context.SaveChangesAsync();
 
         UpdateUserDto updateUserDto = new()
         {
-            Name = faker.Name.FirstName(),
+            Name = NameFactory.CreateFakeName(),
             ImageValue = "profile_avatar_2.jpg",
             ImageType = ImageType.Stock
         };

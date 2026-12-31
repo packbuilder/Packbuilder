@@ -6,21 +6,20 @@ using CurseForge.Dtos.CurseForgeApiDtos;
 using CurseForge.Dtos.CurseForgeResponseDtos;
 using CurseForge.enums;
 using CurseForge.Interfaces;
-using CurseForge.Options;
 
 namespace CurseForge.Services
 {
     public class CurseForgeApiService : ICurseForgeApiService
     {
-        private readonly HttpClient _httpClient = new();
+        public const string HttpClientName = "CurseForge";
+
+        private readonly HttpClient _httpClient;
         private readonly ICurseForgeCacheService _cache;
 
-        public CurseForgeApiService(CurseForgeApiOptions options, ICurseForgeCacheService curseForgeCache)
+        public CurseForgeApiService(IHttpClientFactory httpClientFactory, ICurseForgeCacheService curseForgeCache)
         {
             _cache = curseForgeCache;
-            _httpClient.BaseAddress = new Uri(options.BaseUrl);
-            _httpClient.DefaultRequestHeaders.Add("x-api-key", options.ApiKey);
-            _httpClient.DefaultRequestHeaders.Accept.Add(new System.Net.Http.Headers.MediaTypeWithQualityHeaderValue("application/json"));   
+            _httpClient = httpClientFactory.CreateClient(HttpClientName);
         }
     
         public async Task<List<string>?> GetMinecraftVersions()

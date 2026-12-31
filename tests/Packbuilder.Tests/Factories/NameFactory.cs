@@ -1,19 +1,12 @@
-using System.Text.RegularExpressions;
 using Bogus;
 
 namespace Packbuilder.Tests.Factories;
 
-public partial class NameFactory
+public class NameFactory
 {
+    // Real first names repeat, and some break the application's rules for names (such as the two-letter "Jo").
     public static string CreateFakeName()
     {
-        Faker faker = new();
-        var first = faker.Name.FirstName();
-        var suffix = faker.Random.Int(1, 100000);
-
-        return IllegalCharacters().Replace($"{first}_{suffix}".ToLower(), "");
+        return new Faker().Random.String2(12);
     }
-
-    [GeneratedRegex(@"[^A-Za-z0-9_]")]
-    private static partial Regex IllegalCharacters();
 }

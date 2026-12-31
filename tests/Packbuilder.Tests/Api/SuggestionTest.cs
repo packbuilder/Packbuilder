@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using Bogus;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Packbuilder.Dto.Create;
@@ -92,7 +91,6 @@ public class SuggestionTest : ApplicationTests
         var userFactory = Services.GetRequiredService<UserFactory>();
         var modFactory = Services.GetRequiredService<ModFactory>();
         var suggestionFactory = Services.GetRequiredService<SuggestionFactory>();
-        Faker faker = new();
 
         (User user, string password) = userFactory.CreateFakeUser(true);
         Modpack modpack = modpackFactory.CreateFakeModpack(user, Game.Minecraft);
@@ -112,7 +110,7 @@ public class SuggestionTest : ApplicationTests
 
         CreateSuggestionDto updateSuggestionDto = new()
         {
-            Memo = faker.Lorem.Paragraph(),
+            Memo = "An updated memo.",
             GameVersion = "1.20",
             ModLoader = ModLoader.Forge
         };
@@ -124,7 +122,7 @@ public class SuggestionTest : ApplicationTests
 
         var scope = Services.CreateScope();
         var secondContext = scope.ServiceProvider.GetRequiredService<PackbuilderContext>();
-        Suggestion? updatedSuggestion = await secondContext.Suggestions.SingleOrDefaultAsync(m => m.Id == modpack.Id);
+        Suggestion? updatedSuggestion = await secondContext.Suggestions.SingleOrDefaultAsync(s => s.Id == suggestion.Id);
 
         Assert.IsTrue(res.IsSuccessStatusCode);
         Assert.IsNotNull(updatedSuggestion);

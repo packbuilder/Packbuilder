@@ -15,8 +15,8 @@ public class UserFactory(IPasswordHasher<User> passwordHasher)
 
 
         User user = new Faker<User>()
-            .RuleFor(u => u.Name, (f, u) => f.Name.FirstName())
-            .RuleFor(u => u.Email, (f, u) => f.Internet.Email())
+            .RuleFor(u => u.Name, (f, u) => name)
+            .RuleFor(u => u.Email, (f, u) => $"{name}@example.com")
             .RuleFor(u => u.ImageType, (f, u) => ImageType.Stock)
             .RuleFor(u => u.ImageValue, (f, u) => "profile_avatar_1.jpg")
             .RuleFor(u => u.EmailVerified, (f, u) => isVerified);

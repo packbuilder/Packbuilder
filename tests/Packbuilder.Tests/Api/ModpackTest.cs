@@ -4,7 +4,6 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
-using Bogus;
 using CurseForge.Dtos.CurseForgeApiDtos;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
@@ -82,11 +81,10 @@ public class ModpackTest : ApplicationTests
         context.Users.Add(user);
         await context.SaveChangesAsync();
 
-        Faker faker = new();
         HttpClient client = await CreateSessionClient(user, password);
         HttpResponseMessage res = await client.PostAsJsonAsync($"/modpacks", new CreateModpackDto
         {
-            Name = faker.Name.FirstName(),
+            Name = NameFactory.CreateFakeName(),
             GameVersion = "1.20",
             ModLoader = ModLoader.Forge,
             ImageType = ImageType.Stock,
@@ -102,7 +100,6 @@ public class ModpackTest : ApplicationTests
         var context = Services.GetRequiredService<PackbuilderContext>();
         var modpackFactory = Services.GetRequiredService<ModpackFactory>();
         var userFactory = Services.GetRequiredService<UserFactory>();
-        Faker faker = new();
 
         (User user, string password) = userFactory.CreateFakeUser(true);
         Modpack modpack = modpackFactory.CreateFakeModpack(user, Game.Minecraft);
@@ -115,7 +112,7 @@ public class ModpackTest : ApplicationTests
 
         UpdateModpackDto updateModpackDto = new()
         {
-            Name = faker.Name.FirstName(),
+            Name = NameFactory.CreateFakeName(),
             ImageType = ImageType.Stock,
             ImageValue = "modpack_avatar_2.gif"
         };
@@ -173,6 +170,11 @@ public class ModpackTest : ApplicationTests
         HttpClient client = await CreateSessionClient(user, password);
 
         string manifestPath = Path.Combine(AppContext.BaseDirectory, "TestFiles", "manifest.json");
+        CurseForgeManifest manifest = JsonSerializer.Deserialize<CurseForgeManifest>(await File.ReadAllTextAsync(manifestPath))!;
+        List<int> modIds = manifest.ModFiles.Select(m => m.ProjectId).ToList();
+
+        Application.CurseForge.Respond(HttpMethod.Post, "/v1/mods", new { data = modIds.Select(CreateCurseForgeMod) });
+
         await using FileStream fileStream = File.OpenRead(manifestPath);
         using MultipartFormDataContent multipartFormData = new();
 
@@ -191,9 +193,14 @@ public class ModpackTest : ApplicationTests
 
         var scope = Services.CreateScope();
         var secondContext = scope.ServiceProvider.GetRequiredService<PackbuilderContext>();
-        Modpack? importedModpack = await secondContext.Modpacks.SingleOrDefaultAsync(m => m.UserId == user.Id);
+        Modpack? importedModpack = await secondContext.Modpacks
+            .Include(m => m.Versions).ThenInclude(v => v.VersionMods).ThenInclude(v => v.Mod)
+            .SingleOrDefaultAsync(m => m.UserId == user.Id);
 
         Assert.IsNotNull(importedModpack);
+        CollectionAssert.AreEquivalent(
+            modIds.Select(id => id.ToString()).ToList(),
+            importedModpack.Versions.Single().VersionMods.Select(v => v.Mod.ReferenceId).ToList());
     }
 
     [TestMethod]
@@ -207,7 +214,7 @@ public class ModpackTest : ApplicationTests
         Modpack modpack = modpackFactory.CreateFakeModpack(user, Game.Minecraft);
         Mod mod = new()
         {
-            ReferenceId = "807653",
+            ReferenceId = "1000",
             Platform = ModPlatform.CurseForge,
             Name = "Curseforge mod"  
         };
@@ -220,6 +227,26 @@ public class ModpackTest : ApplicationTests
         context.Mods.Add(mod);
         context.Versions.Add(modpackVersion);
         await context.SaveChangesAsync();
+
+        Application.CurseForge.Respond(HttpMethod.Get, "/v1/minecraft/modloader?version=1.20.1&includeAll=true", new
+        {
+            data = new[] { new { name = "fabric-0.16.0-1.20.1", gameVersion = "1.20.1", latest = true, recommended = true, type = 4 } }
+        });
+        Application.CurseForge.Respond(HttpMethod.Get, "/v1/mods/1000/files?gameVersion=1.20.1&modLoaderType=Fabric", new
+        {
+            data = new[]
+            {
+                new
+                {
+                    id = 1001,
+                    modId = 1000,
+                    fileName = "made-up-mod.jar",
+                    fileDate = "2026-01-01T00:00:00Z",
+                    gameVersions = new[] { "1.20.1", "Fabric" },
+                    dependencies = Array.Empty<object>()
+                }
+            }
+        });
 
         HttpClient client = await CreateSessionClient(user, password);
         HttpResponseMessage res = await client.GetAsync($"/modpacks/{modpack.Id}/download/version/{modpackVersion.Iteration}");
@@ -242,5 +269,22 @@ public class ModpackTest : ApplicationTests
         CurseForgeManifest? manifest = await JsonSerializer.DeserializeAsync<CurseForgeManifest>(manifestStream);
 
         Assert.IsNotNull(manifest);
+        Assert.AreEqual("fabric-0.16.0-1.20.1", manifest.MinecraftInfo.ModLoaders.Single().Id);
+        Assert.AreEqual(1000, manifest.ModFiles.Single().ProjectId);
+        Assert.AreEqual(1001, manifest.ModFiles.Single().FileId);
     }
+
+    private static object CreateCurseForgeMod(int id) => new
+    {
+        id,
+        name = $"Made-up mod {id}",
+        summary = "A made-up mod.",
+        downloadCount = 1,
+        dateModified = "2026-01-01T00:00:00Z",
+        slug = $"made-up-mod-{id}",
+        links = new { websiteUrl = $"http://curseforge.test/{id}", sourceUrl = (string?)null },
+        authors = Array.Empty<object>(),
+        latestFiles = Array.Empty<object>(),
+        classId = 6
+    };
 }

@@ -22,37 +22,29 @@ namespace Packbuilder.Tests
     {
         protected static IServiceProvider Services { get; set; } = null!;
         protected static PackbuilderContext Context { get; set; } = null!;
-        protected static string TestConnectionString { get; private set; } = null!;
+
+        // MSTest creates a new instance of the class for every test, so each test gets its own application.
+        private protected PackbuilderWebApplicationFactory Application { get; } = new();
 
         [ClassInitialize]
         public static void BaseSetup(TestContext _)
         {
             IConfiguration configuration = new ConfigurationBuilder()
-                .SetBasePath(AppContext.BaseDirectory)
-                .AddUserSecrets<ApplicationTests>()
+                .AddInMemoryCollection(TestEnvironment.Configuration)
                 .Build();
 
-            DbOptions options = configuration.GetSection("Db").Get<DbOptions>() 
-                ?? throw new InvalidOperationException("Db configuration could not be loaded. Verify your user-secrets are set up.");
-            
-            JwtOptions jwtOptions = configuration.GetSection("Jwt").Get<JwtOptions>() ?? throw new Exception("Jwt configuration could not be loaded. Verify your user-secrets are set up.");
+            DbOptions dbOptions = configuration.GetSection("DB").Get<DbOptions>()
+                ?? throw new InvalidOperationException("The DB section is missing from the test configuration.");
+            JwtOptions jwtOptions = configuration.GetSection("Jwt").Get<JwtOptions>()
+                ?? throw new InvalidOperationException("The Jwt section is missing from the test configuration.");
+            string redisConnectionString = configuration.GetConnectionString("Redis")
+                ?? throw new InvalidOperationException("The Redis connection string is missing from the test configuration.");
 
-            string redisConnectionString = configuration.GetConnectionString("Redis") ?? throw new Exception("Redis connection string could not be found. Verify your user-secrets are set up.");
-
-            if (string.IsNullOrWhiteSpace(options.TestConnectionString))
-            {
-                throw new InvalidOperationException("Database connection string is empty or not set.");
-            }
-
-            if (string.IsNullOrWhiteSpace(redisConnectionString))
-            {
-                throw new InvalidOperationException("Redis connection string is empty or not set.");
-            }
-
-            TestConnectionString = options.TestConnectionString;
+            // The database is deleted below, so it must never be anything but the container's.
+            TestEnvironment.EnsureIsContainerDatabase(dbOptions.TestConnectionString);
 
             Services = new ServiceCollection()
-                .AddDbContext<PackbuilderContext>(opt => opt.UseNpgsql(TestConnectionString))
+                .AddDbContext<PackbuilderContext>(opt => opt.UseNpgsql(dbOptions.TestConnectionString))
                 .AddSingleton<JwtOptions>(pp => jwtOptions)
                 .AddSingleton<IConnectionMultiplexer>((_) => ConnectionMultiplexer.Connect(redisConnectionString))
                 .AddTransient<IPasswordHasher<User>, PasswordHasher<User>>()
@@ -74,11 +66,23 @@ namespace Packbuilder.Tests
             Context.Database.Migrate();
         }
         
-        public static async Task<HttpClient> CreateSessionClient(User user, string password)
+        [TestInitialize]
+        public async Task ClearRedis()
         {
-            PackbuilderWebApplicationFactory application = new(TestConnectionString);
+            await Services.GetRequiredService<IConnectionMultiplexer>().GetDatabase().ExecuteAsync("FLUSHALL");
+        }
 
-            HttpClient client = application.CreateClient(new WebApplicationFactoryClientOptions()
+        [TestCleanup]
+        public async Task FinishTest()
+        {
+            await Application.DisposeAsync();
+
+            Application.CurseForge.AssertNoUnexpectedRequests();
+        }
+
+        protected async Task<HttpClient> CreateSessionClient(User user, string password)
+        {
+            HttpClient client = Application.CreateClient(new WebApplicationFactoryClientOptions()
             {
                 HandleCookies = true,
                 BaseAddress = new Uri("https://localhost")

@@ -73,11 +73,13 @@ public class VersionTest() : ApplicationTests
         Mod mod = modFactory.CreateFakeMod();
         List<Mod> mods = [mod];
         ModpackVersion version = modpack.CreateVersionFromMods(mods, "1.20", ModLoader.Forge);
-        Suggestion suggestion = suggestionFactory.CreateSuggestion(user, modpack, version);
+        Suggestion suggestion = suggestionFactory.CreateSuggestion(user, modpack, version, SuggestionState.Verified);
+        List<Mod> addedMods = [];
 
         for (int i = 0; i < 3; i++)
         {
             Mod newMod = modFactory.CreateFakeMod();
+            addedMods.Add(newMod);
             context.Mods.Add(newMod);
         }
 
@@ -90,10 +92,9 @@ public class VersionTest() : ApplicationTests
         context.Suggestions.Add(suggestion);
         await context.SaveChangesAsync();
 
-        List<Mod> dbMods = await context.Mods.Where(m => m.Platform == ModPlatform.Thunderstore).ToListAsync();
         Suggestion? dbSuggestion = await context.Suggestions.SingleOrDefaultAsync(s => s.ModpackId == modpack.Id) ?? throw new Exception("Suggestion doesnt exist");
 
-        foreach (Mod item in dbMods)
+        foreach (Mod item in addedMods)
         {
             Modification modification = new()
             {
@@ -113,8 +114,33 @@ public class VersionTest() : ApplicationTests
         HttpClient client = await CreateSessionClient(user, password);
         HttpResponseMessage res = await client.PostAsync($"/modpacks/{modpack.Id}/versions/create/{suggestion.Id}", new StringContent(string.Empty));
 
-        Console.WriteLine(res.StatusCode.ToString());
+        Assert.AreEqual(HttpStatusCode.NoContent, res.StatusCode);
 
-        Assert.IsTrue(res.IsSuccessStatusCode);
+        ModpackVersion mergedVersion = await WaitForNextVersionAsync(version);
+
+        CollectionAssert.AreEquivalent(
+            addedMods.Append(mod).Select(m => m.Id).ToList(),
+            mergedVersion.VersionMods.Select(m => m.ModId).ToList());
+    }
+
+    // The merge runs in a background job, after the response.
+    private static async Task<ModpackVersion> WaitForNextVersionAsync(ModpackVersion version)
+    {
+        for (int attempt = 0; attempt < 100; attempt++)
+        {
+            using IServiceScope scope = Services.CreateScope();
+            var context = scope.ServiceProvider.GetRequiredService<PackbuilderContext>();
+            ModpackVersion? nextVersion = await context.Versions.Include(v => v.VersionMods)
+                .SingleOrDefaultAsync(v => v.ModpackId == version.ModpackId && v.Id != version.Id);
+
+            if (nextVersion is not null)
+            {
+                return nextVersion;
+            }
+
+            await Task.Delay(100);
+        }
+
+        throw new AssertFailedException("The suggestion was not merged within 10 seconds.");
     }
 }

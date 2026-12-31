@@ -1,4 +1,5 @@
 using Packbuilder.Interfaces;
+using System.Net.Http.Headers;
 using System.Runtime.CompilerServices;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
@@ -74,6 +75,16 @@ builder.Services.AddScoped<IAuthorizationHandler, EmailVerifiedHandler>();
 builder.Services.AddScoped<ModNameBackfill>();
 builder.Services.AddScoped<RateLimitMiddleware>();
 builder.Services.AddHttpClient<IEmailService, BrevoEmailService>();
+
+builder.Services.AddHttpClient(CurseForgeApiService.HttpClientName, (services, client) =>
+{
+    CurseForgeApiOptions options = services.GetRequiredService<CurseForgeApiOptions>();
+
+    client.BaseAddress = new Uri(options.BaseUrl);
+    client.DefaultRequestHeaders.Add("x-api-key", options.ApiKey);
+    client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+}).RemoveAllLoggers();
+
 builder.Services.AddHttpContextAccessor();
 
 builder.Services.AddLogging((options) =>

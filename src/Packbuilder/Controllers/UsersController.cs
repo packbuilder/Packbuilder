@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Packbuilder.Dto;
 using Packbuilder.Dto.Create;
 using Packbuilder.Dto.Update;
 using Packbuilder.Interfaces;
@@ -10,6 +9,7 @@ using Packbuilder.Jobs;
 using StackExchange.Redis;
 using Packbuilder.Attributes;
 using Packbuilder.RateLimits;
+using Packbuilder.Dto;
 
 namespace Packbuilder.Controllers
 {
